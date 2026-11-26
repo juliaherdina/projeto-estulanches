@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EstuLanches</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:850px;margin:32px auto;padding:0 16px;background:#f5f7fa;color:#202735}
+header,section{background:white;padding:20px;margin:14px 0;border-radius:12px}
+h1{margin-top:0}input,button{padding:10px;margin:5px 4px 5px 0}button{cursor:pointer}
+li{margin:8px 0}.status{color:#176b36;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>EstuLanches</h1><p>Sistema de cardápio e pedidos da cantina escolar.</p><p id="status">Verificando conexão...</p></header>
+<section><h2>Cardápio</h2><ul id="products"></ul></section>
+<section><h2>Cadastrar produto</h2>
+<form id="productForm"><input id="productName" placeholder="Nome do produto" required>
+<input id="productPrice" type="number" min="0" step="0.01" placeholder="Preço (R$)" required>
+<button>Cadastrar</button></form></section>
+<section><h2>Fazer pedido</h2>
+<form id="orderForm"><input id="studentName" placeholder="Nome do aluno" required>
+<input id="productId" type="number" min="1" placeholder="ID do produto" required>
+<input id="quantity" type="number" min="1" value="1" required>
+<button>Registrar pedido</button></form></section>
+<section><h2>Pedidos registrados</h2><ul id="orders"></ul></section>
+<script>
+async function load(){
+ try{
+  const health=await fetch('/health').then(r=>r.json());
+  document.getElementById('status').textContent='Sistema ativo — banco de dados: '+health.database;
+  document.getElementById('status').className='status';
+  const products=await fetch('/api/products').then(r=>r.json());
+  document.getElementById('products').innerHTML=products.map(p=>`<li>ID ${p.id} — ${p.name} — R$ ${Number(p.price).toFixed(2)}</li>`).join('');
+  const orders=await fetch('/api/orders').then(r=>r.json());
+  document.getElementById('orders').innerHTML=orders.map(o=>`<li>Pedido #${o.id}: ${o.student_name} — ${o.product_name} (${o.quantity} un.) — Total R$ ${Number(o.total).toFixed(2)}</li>`).join('') || '<li>Nenhum pedido registrado.</li>';
+ }catch(e){document.getElementById('status').textContent='Não foi possível conectar ao sistema.';}
+}
+document.getElementById('productForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const r=await fetch('/api/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:productName.value,price:Number(productPrice.value)})});
+ const data=await r.json(); alert(r.ok?'Produto cadastrado!':data.error); if(r.ok){e.target.reset();load();}
+});
+document.getElementById('orderForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student_name:studentName.value,product_id:Number(productId.value),quantity:Number(quantity.value)})});
+ const data=await r.json(); alert(r.ok?'Pedido registrado!':data.error); if(r.ok){e.target.reset();load();}
+});
+load();
+</script>
+</body></html>
